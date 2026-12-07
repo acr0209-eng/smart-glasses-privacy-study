@@ -1,0 +1,4 @@
+﻿metric,n,difference_of_differences,lower,upper
+mental_effort,10,-0.4,-1.45,0.7
+perceived_interruption,10,-0.3,-1.65,1.1
+warning_appropriateness,10,0.6,-0.05,1.3

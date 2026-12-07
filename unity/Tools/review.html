@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전시 영상 판독</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#192f2c;font:18px "Malgun Gothic",sans-serif}
+main{max-width:1328px;margin:auto;padding:20px 24px}header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid #aab3a8}
+h1{font-size:25px}video{display:block;background:#172321;width:100%;max-width:1280px;aspect-ratio:16/9;pointer-events:none;object-fit:contain}
+button,input{font:inherit;padding:12px 18px}button{background:#19352f;border:0;color:white;cursor:pointer}button:disabled{opacity:.45}
+input{width:145px;letter-spacing:.2em}section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+</style>
+<main><header><h1>전시 영상 판독</h1><span id="progress"></span></header>
+<p id="instruction"></p><video id="v" playsinline disablepictureinpicture disableremoteplayback preload="none"></video>
+<section><button id="start">영상 1회 재생</button><label id="entry">식별번호 <input id="answer" maxlength="5" autocomplete="off" spellcheck="false" placeholder="?????"></label>
+<button id="submit">응답 저장</button><button id="download">기록 내려받기</button></section></main>
+<script src="queue.js"></script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), video=el("v"), key="gallery-"+queue.id;
+let state=JSON.parse(localStorage.getItem(key)||'{"index":0,"phase":"ready","answers":[]}');
+const save=()=>localStorage.setItem(key,JSON.stringify(state));
+function interrupted(){state.phase="interrupted";save();video.pause();display();}
+if(state.phase==="playing")interrupted();
+function display(){
+ const done=state.index>=queue.clips.length, p=state.phase;
+ el("progress").textContent=queue.rater+"　"+Math.min(state.index+1,queue.clips.length)+" / "+queue.clips.length;
+ el("start").hidden=done||p!=="ready";el("entry").style.display=!done&&p==="answer"?"":"none";
+ el("submit").hidden=done||!["answer","interrupted"].includes(p);
+ el("submit").textContent=p==="interrupted"?"재생 중단 기록 후 다음":"응답 저장";
+ el("instruction").textContent=done?"모든 영상을 마쳤습니다. 기록을 내려받아 연구자에게 전달해 주세요.":
+ ({ready:"영상을 원래 속도로 한 번 시청하세요. 휴식은 재생 전에 할 수 있습니다.",
+ playing:"영상 재생 중",answer:"본 숫자를 자릿수대로 입력하세요. 읽지 못한 자리는 ?를 입력하세요.",
+ interrupted:"재생이 중단되었습니다. 이 장면을 중단으로 기록해 주세요."})[p];
+ video.style.visibility=p==="playing"&&!done?"visible":"hidden";
+ if(p==="answer")el("answer").focus();
+}
+el("start").onclick=async()=>{
+ video.src="clips/"+queue.clips[state.index]+".mp4";video.playbackRate=1;
+ state.phase="playing";save();display();
+ try{await video.play();}catch{interrupted();}
+};
+video.onended=()=>{if(state.phase==="playing"){state.phase="answer";save();display();}};
+video.onpause=()=>{if(state.phase==="playing"&&!video.ended)interrupted();};
+video.onerror=()=>{if(state.phase==="playing")interrupted();};
+video.oncontextmenu=e=>e.preventDefault();
+video.onratechange=()=>{if(video.playbackRate!==1&&state.phase==="playing")interrupted();};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state.phase==="playing")interrupted();});
+window.addEventListener("keydown",e=>{if(state.phase==="playing")e.preventDefault();});
+window.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+el("submit").onclick=()=>{
+ if(!["answer","interrupted"].includes(state.phase))return;
+ const bad=state.phase==="interrupted", answer=bad?"":el("answer").value.trim();
+ if(!bad&&!/^[0-9?]{5}$/.test(answer)){el("instruction").textContent="숫자와 ?를 합해 정확히 다섯 자리를 입력해 주세요.";return;}
+ state.answers.push({clip:queue.clips[state.index],answer,status:bad?"interrupted":"ok"});
+ state.index++;state.phase="ready";save();el("answer").value="";video.removeAttribute("src");video.load();display();
+};
+el("download").onclick=()=>{
+ const blob=new Blob([JSON.stringify({rater:queue.rater,answers:state.answers},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=queue.rater+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}; display();
+</script></html>

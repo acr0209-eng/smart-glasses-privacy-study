@@ -1,0 +1,12 @@
+**/__pycache__/
+**/Library/
+**/Temp/
+**/Logs/
+**/UserSettings/
+**/Build/
+**/QA/
+ParticipantRegistry*/
+StudyImports/
+*.mp4
+trial-*.json
+exit-survey.json

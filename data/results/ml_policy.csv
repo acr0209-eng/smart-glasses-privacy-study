@@ -1,0 +1,5 @@
+policy,sensitive_segments,non_sensitive_segments,miss,false_positive
+detection_first,3139,4682,522,3049
+balanced,3139,4682,992,1991
+fixed_050,3139,4682,1830,1014
+false_alarm_control,3139,4682,2417,410
